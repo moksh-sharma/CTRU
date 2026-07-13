@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CTRU Portal - Phase I (Full Stack)
 
-## Getting Started
+Database-backed Clinical Research Management System for CHAKRA CTRU.
 
-First, run the development server:
+## Stack
+
+- Next.js 15 (App Router)
+- Prisma + SQLite (swap `DATABASE_URL` to PostgreSQL for production)
+- Auth.js (NextAuth v5) credentials + RBAC
+- Local file storage (`uploads/`)
+- Audit log + in-app notifications
+
+## Setup
 
 ```bash
+cd ctru-portal
+npm install
+npx prisma migrate dev
+npx prisma db seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Demo accounts (password: `Demo@123`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email |
+|------|-------|
+| Investigator / PI | investigator@ctru.demo |
+| CTRU Administrator | admin@ctru.demo |
+| Scientific Reviewer | reviewer@ctru.demo |
+| Committee Member | committee@ctru.demo |
+| Approving Authority | authority@ctru.demo |
+| Sponsor | sponsor@ctru.demo |
 
-## Learn More
+Applicants can also **self-register** from `/login`.
 
-To learn more about Next.js, take a look at the following resources:
+## Phase I covered
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Public hub (calls, announcements, resources, events, EOI directory)
+- Self-registration (applicant roles) + admin-created internal roles
+- 5-step proposal wizard with real file uploads
+- Workflow engine with role-gated transitions
+- Queries + grievance redressal
+- Reviewer COI / scoring
+- Committee + final authority decisions
+- Post-award sanction + admin Clinical Trials Registry
+- Tamper-evident audit trail
+- Notifications for status changes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Production notes
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Change `AUTH_SECRET` and use PostgreSQL
+- Put `uploads/` on encrypted object storage
+- Enable HTTPS, MFA, captcha, CERT-In audit before go-live
+- Configure SMS/email gateways for RFI notification requirements

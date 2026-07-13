@@ -1,0 +1,243 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String
+  institution  String?
+  designation  String?
+  orcid        String?
+  phone        String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  proposals     Proposal[]     @relation("ApplicantProposals")
+  reviews       Proposal[]     @relation("ReviewerProposals")
+  queriesRaised Query[]        @relation("QueryRaiser")
+  grievances    Grievance[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
+
+  @@index([role])
+  @@index([active])
+}
+
+model CallForProposal {
+  id           String     @id @default(cuid())
+  title        String
+  thematicArea String
+  openDate     DateTime
+  closeDate    DateTime
+  status       String     @default("UPCOMING")
+  description  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  proposals    Proposal[]
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  text      String
+  date      DateTime @default(now())
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Proposal {
+  id                  String    @id @default(cuid())
+  reference           String    @unique
+  title               String
+  abstract            String
+  thematicArea        String
+  studyType           String
+  objectives          String
+  methodology         String
+  outcomes            String
+  duration            String
+  piName              String
+  piEmail             String
+  coInvestigators     String?
+  institution         String
+  budgetTotal         String
+  budgetHeads         String?
+  budgetJustification String?
+  iecStatus           String
+  ctriNumber          String?
+  status              String    @default("DRAFT")
+  score               Int?
+  recommendation      String?
+  callId              String?
+  call                CallForProposal? @relation(fields: [callId], references: [id])
+  applicantId         String
+  applicant           User      @relation("ApplicantProposals", fields: [applicantId], references: [id])
+  reviewerId          String?
+  reviewer            User?     @relation("ReviewerProposals", fields: [reviewerId], references: [id])
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  history     ProposalHistory[]
+  attachments Attachment[]
+  queries     Query[]
+  milestones  Milestone[]
+
+  @@index([status])
+  @@index([applicantId])
+  @@index([reviewerId])
+  @@index([callId])
+}
+
+model ProposalHistory {
+  id         String   @id @default(cuid())
+  proposalId String
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  status     String
+  byUser     String
+  note       String?
+  createdAt  DateTime @default(now())
+}
+
+model Attachment {
+  id          String    @id @default(cuid())
+  proposalId  String?
+  proposal    Proposal? @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  queryId     String?
+  query       Query?    @relation(fields: [queryId], references: [id], onDelete: Cascade)
+  fileName    String
+  mimeType    String
+  size        Int
+  storagePath String
+  createdAt   DateTime  @default(now())
+}
+
+model Query {
+  id          String       @id @default(cuid())
+  proposalId  String
+  proposal    Proposal     @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  raisedById  String
+  raisedBy    User         @relation("QueryRaiser", fields: [raisedById], references: [id])
+  roleLabel   String
+  question    String
+  response    String?
+  status      String       @default("PENDING")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  attachments Attachment[]
+
+  @@index([proposalId])
+  @@index([status])
+  @@index([raisedById])
+}
+
+model EOIProfile {
+  id              String   @id @default(cuid())
+  category        String
+  name            String
+  district        String
+  therapeuticArea String
+  accreditation   String?
+  experience      String?
+  contact         String
+  status          String   @default("PENDING")
+  submittedById   String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status])
+  @@index([category])
+}
+
+model TrialRecord {
+  id              String    @id @default(cuid())
+  registryId      String    @unique
+  ctriNumber      String?
+  title           String
+  pi              String
+  sponsor         String
+  site            String
+  district        String
+  phase           String
+  therapeuticArea String
+  status          String    @default("ONGOING")
+  recruitment     String
+  startDate       DateTime?
+  endDate         DateTime?
+  synopsis        String?
+  proposalRef     String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Grievance {
+  id          String   @id @default(cuid())
+  reference   String   @unique
+  subject     String
+  description String
+  status      String   @default("OPEN")
+  applicantId String
+  applicant   User     @relation(fields: [applicantId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Milestone {
+  id         String    @id @default(cuid())
+  proposalId String
+  proposal   Proposal  @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  title      String
+  dueDate    DateTime?
+  completed  Boolean   @default(false)
+  notes      String?
+  createdAt  DateTime  @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([read])
+}
+
+model ResourceItem {
+  id        String   @id @default(cuid())
+  title     String
+  category  String
+  url       String?
+  createdAt DateTime @default(now())
+}
+
+model EventItem {
+  id        String   @id @default(cuid())
+  title     String
+  date      DateTime
+  venue     String
+  note      String?
+  createdAt DateTime @default(now())
+}
